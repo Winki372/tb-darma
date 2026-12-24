@@ -66,7 +66,17 @@ export default function PetaKirim({
         attribution: "&copy; OpenStreetMap",
       }).addTo(map);
 
-      const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+      const pinIcon = L.divIcon({
+        className: "tb-leaflet-pin",
+        html: `<div style="width:24px;height:24px;border-radius:9999px;background:#9a3412;border:3px solid #ffffff;box-shadow:0 2px 6px rgba(0,0,0,.35);"></div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+      });
+
+      const marker = L.marker([lat, lng], {
+        draggable: true,
+        icon: pinIcon,
+      }).addTo(map);
 
       marker.on("dragend", () => {
         const pos = marker.getLatLng();
