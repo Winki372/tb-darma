@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import L from "leaflet";
+import type {
+  LeafletMouseEvent,
+  Map as LeafletMap,
+  Marker as LeafletMarker,
+} from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 export interface LokasiPeta {
@@ -31,8 +35,8 @@ export default function PetaKirim({
   onPilih,
 }: PetaKirimProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<L.Map | null>(null);
-  const markerRef = useRef<L.Marker | null>(null);
+  const mapRef = useRef<LeafletMap | null>(null);
+  const markerRef = useRef<LeafletMarker | null>(null);
 
   const onPilihRef = useRef(onPilih);
   useEffect(() => {
@@ -44,32 +48,48 @@ export default function PetaKirim({
   const [modeOffline, setModeOffline] = useState(false);
   const [sedangCari, setSedangCari] = useState(false);
 
-  // Inisialisasi peta Leaflet sekali
+  // Inisialisasi peta Leaflet sekali (dynamic import agar aman dari SSR)
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
+    let dibatalkan = false;
+    let mapInstance: LeafletMap | null = null;
 
-    const map = L.map(containerRef.current).setView([lat, lng], 15);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      attribution: "&copy; OpenStreetMap",
-    }).addTo(map);
+    async function initMap() {
+      if (!containerRef.current || mapRef.current) return;
 
-    const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+      const leafletModule = await import("leaflet");
+      const L = leafletModule.default;
 
-    marker.on("dragend", () => {
-      const pos = marker.getLatLng();
-      onPilihRef.current({ lat: pos.lat, lng: pos.lng });
-    });
+      if (dibatalkan || !containerRef.current || mapRef.current) return;
 
-    map.on("click", (e: L.LeafletMouseEvent) => {
-      marker.setLatLng(e.latlng);
-      onPilihRef.current({ lat: e.latlng.lat, lng: e.latlng.lng });
-    });
+      const map = L.map(containerRef.current).setView([lat, lng], 15);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "&copy; OpenStreetMap",
+      }).addTo(map);
 
-    mapRef.current = map;
-    markerRef.current = marker;
+      const marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+
+      marker.on("dragend", () => {
+        const pos = marker.getLatLng();
+        onPilihRef.current({ lat: pos.lat, lng: pos.lng });
+      });
+
+      map.on("click", (e: LeafletMouseEvent) => {
+        marker.setLatLng(e.latlng);
+        onPilihRef.current({ lat: e.latlng.lat, lng: e.latlng.lng });
+      });
+
+      mapRef.current = map;
+      markerRef.current = marker;
+      mapInstance = map;
+    }
+
+    void initMap();
 
     return () => {
-      map.remove();
+      dibatalkan = true;
+      if (mapInstance) {
+        mapInstance.remove();
+      }
       mapRef.current = null;
       markerRef.current = null;
     };
