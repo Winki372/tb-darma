@@ -1,7 +1,9 @@
 // Bentuk data yang dipakai bersama. Namanya sama dengan nama kolom di database.
 export type Profil = {
   nama_toko: string; alamat: string; no_wa: string; deskripsi: string; status_toko: 'jadwal' | 'buka' | 'libur'; pesan_libur: string;
-  hari_buka: number[]; jam_buka: string; jam_tutup: string; lat: number; lng: number; ukuran_nota: number;
+  hari_buka: number[]; jam_buka: string; jam_tutup: string;
+  jam_khusus?: Record<string, [string, string]>; // hari (0 = Minggu) yang jam bukanya berbeda
+  lat: number; lng: number; ukuran_nota: number;
   ongkir_dasar: number; ongkir_jarak: number; ongkir_per_km: number; ongkir_gratis: number;
 };
 export type Satuan = { id_satuan: string; nama_satuan: string; isi_satuan_dasar: number; harga_jual: number; aktif?: boolean };

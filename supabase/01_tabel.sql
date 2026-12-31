@@ -26,6 +26,8 @@ create table public.profil_toko (
   hari_buka    smallint[] not null default '{1,2,3,4,5,6}',
   jam_buka     time not null default '07:00',
   jam_tutup    time not null default '17:00',
+  -- Jam yang berbeda di hari tertentu, misalnya {"0": ["07:00","12:00"]} untuk Minggu
+  jam_khusus   jsonb not null default '{}' check (jsonb_typeof(jam_khusus) = 'object'),
   lat          double precision not null check (lat between -11.5 and 6.5),
   lng          double precision not null check (lng between 94 and 142),
   ukuran_nota  smallint not null default 58 check (ukuran_nota in (58, 80)),

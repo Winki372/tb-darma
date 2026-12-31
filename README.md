@@ -124,7 +124,7 @@ Buat project Supabase yang masih kosong, lalu jalankan file di folder [`supabase
 | `10` | Pemeriksaan keamanan, hasilnya harus lima baris **AMAN** |
  
 > [!WARNING]
-> File `11` menghapus semua barang, transaksi, dan pelanggan. File `12` hanya untuk database dari versi lama. Keduanya tidak dipakai saat pemasangan.
+> File `11` menghapus semua barang, transaksi, dan pelanggan. File `12` sampai `14` hanya untuk memperbarui database yang sudah terpasang. Semuanya tidak dipakai saat pemasangan baru.
  
 **3. Isi `.env.local`**
  

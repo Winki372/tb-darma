@@ -41,25 +41,36 @@ export const linkPeta = (a: number, b: number) => `https://www.openstreetmap.org
 
 // ---- jam buka ----
 export const URUTAN_HARI = [1, 2, 3, 4, 5, 6, 0];
-type Jadwal = Pick<Profil, 'status_toko' | 'hari_buka' | 'jam_buka' | 'jam_tutup'>;
+type Jadwal = Pick<Profil, 'status_toko' | 'hari_buka' | 'jam_buka' | 'jam_tutup' | 'jam_khusus'>;
 const jam = (x: string) => x.slice(0, 5).replace(':', '.');
-export const jamBuka = (p: Jadwal) => `${jam(p.jam_buka)}–${jam(p.jam_tutup)}`;
+/** Jam buka dan tutup pada satu hari. Hari tanpa jam khusus memakai jam biasa. */
+const jamHari = (p: Jadwal, d: number) => p.jam_khusus?.[d] ?? [p.jam_buka, p.jam_tutup];
+const teksJam = ([a, b]: string[]) => `${jam(a)}–${jam(b)}`;
+const wib = () => new Date(Date.now() + 7 * 3600e3);
+/** Jam buka hari ini */
+export const jamBuka = (p: Jadwal) => teksJam(jamHari(p, wib().getUTCDay()));
+/** "Senin–Sabtu, 07.00–16.00 · Minggu, 07.00–12.00" */
 export function jamLengkap(p: Jadwal) {
-  const h = URUTAN_HARI.filter((d) => p.hari_buka.includes(d));
-  if (!h.length) return 'Tidak ada hari buka';
-  if (h.length === 7) return `Setiap hari, ${jamBuka(p)}`;
-  const pos = h.map((d) => URUTAN_HARI.indexOf(d));
-  const berurut = pos.every((v, i) => !i || v === pos[i - 1] + 1);
-  const teks = berurut && h.length > 2 ? `${HARI_PANJANG[h[0]]}–${HARI_PANJANG[h[h.length - 1]]}` : h.map((d) => HARI_PANJANG[d]).join(', ');
-  return `${teks}, ${jamBuka(p)}`;
+  const kelompok = new Map<string, number[]>();
+  for (const d of URUTAN_HARI) if (p.hari_buka.includes(d)) {
+    const j = teksJam(jamHari(p, d));
+    kelompok.set(j, [...(kelompok.get(j) ?? []), d]);
+  }
+  if (!kelompok.size) return 'Tidak ada hari buka';
+  return [...kelompok].map(([j, h]) => {
+    if (h.length === 7) return `Setiap hari, ${j}`;
+    const pos = h.map((d) => URUTAN_HARI.indexOf(d));
+    const berurut = pos.every((v, i) => !i || v === pos[i - 1] + 1);
+    return `${berurut && h.length > 2 ? `${HARI_PANJANG[h[0]]}–${HARI_PANJANG[h[h.length - 1]]}` : h.map((d) => HARI_PANJANG[d]).join(', ')}, ${j}`;
+  }).join(' · ');
 }
 export function statusToko(p: Jadwal): [string, 'ok' | 'bad' | 'off'] {
   if (p.status_toko === 'libur') return ['Libur', 'bad'];
   if (p.status_toko === 'buka') return ['Buka', 'ok'];
-  const wib = new Date(Date.now() + 7 * 3600e3);
-  const kini = wib.toISOString().slice(11, 16);
-  const buka = p.hari_buka.includes(wib.getUTCDay()) && kini >= p.jam_buka.slice(0, 5) && kini < p.jam_tutup.slice(0, 5);
-  return buka ? ['Buka', 'ok'] : ['Tutup', 'off'];
+  const hari = wib().getUTCDay();
+  const kini = wib().toISOString().slice(11, 16);
+  const [a, b] = jamHari(p, hari);
+  return p.hari_buka.includes(hari) && kini >= a.slice(0, 5) && kini < b.slice(0, 5) ? ['Buka', 'ok'] : ['Tutup', 'off'];
 }
 
 // ---- nota ----

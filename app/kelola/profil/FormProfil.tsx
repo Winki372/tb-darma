@@ -2,9 +2,9 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Kv, Layar, Sub } from '@/komponen/Dasar';
-import { Isian, Paragraf, Ruas, Salah } from '@/komponen/Isian';
+import { Isian, Paragraf, Pilih, Ruas, Salah } from '@/komponen/Isian';
 import { useKirim } from '@/komponen/useKirim';
-import { HARI, num, pnum, uang } from '@/lib/format';
+import { HARI, HARI_PANJANG, num, pnum, uang } from '@/lib/format';
 import { jamBuka, jamLengkap, PESAN_WA, statusToko, teksJarakJauh, teksOngkir, URUTAN_HARI, waSah } from '@/lib/toko';
 import type { Profil } from '@/lib/tipe';
 import { simpanProfil } from './aksi';
@@ -23,6 +23,10 @@ export default function FormProfil({ awal }: { awal: Profil }) {
   const { sibuk, pesan, setPesan, kirim } = useKirim();
   const set = (x: Partial<Profil>) => { setF((a) => ({ ...a, ...x })); setPesan(''); };
   const [status, warna] = statusToko(f);
+  const khusus = f.jam_khusus ?? {};
+  const biasa = URUTAN_HARI.filter((d) => !khusus[d]);
+
+  const tanpa = (d: number) => Object.fromEntries(Object.entries(khusus).filter(([k]) => +k !== d));
 
   function simpan() {
     if (!f.nama_toko.trim()) return setPesan('Nama toko wajib diisi.');
@@ -30,13 +34,15 @@ export default function FormProfil({ awal }: { awal: Profil }) {
     if (!waSah(f.no_wa)) return setPesan(PESAN_WA);
     if (!f.hari_buka.length) return setPesan('Pilih minimal satu hari operasional.');
     if (!f.jam_buka || !f.jam_tutup || f.jam_buka >= f.jam_tutup) return setPesan('Jam tutup harus setelah jam buka.');
+    const salah = URUTAN_HARI.find((d) => khusus[d] && !(khusus[d][0] && khusus[d][1] && khusus[d][0] < khusus[d][1]));
+    if (salah !== undefined) return setPesan(`Jam tutup hari ${HARI_PANJANG[salah]} harus setelah jam buka.`);
     const [lat, lng] = titik.split(',').map((x) => Number(x.trim() || NaN));
     if (!(lat >= -11.5 && lat <= 6.5 && lng >= 94 && lng <= 142)) return setPesan('Titik lokasi toko belum benar. Contoh: -7.41469, 111.01469');
     if (!(tarif.ongkir_jarak >= 0 && tarif.ongkir_jarak <= 500)) return setPesan('Jarak ongkos kirim diisi angka kilometer, misalnya 10.');
     if (tarif.ongkir_dasar > 1_000_000 || tarif.ongkir_per_km > 100_000) return setPesan('Ongkos kirim terlalu besar. Periksa lagi angkanya.');
     kirim(() => simpanProfil({
       nama: f.nama_toko, alamat: f.alamat, wa: f.no_wa, deskripsi: f.deskripsi, status: f.status_toko, pesan_libur: f.pesan_libur,
-      hari: f.hari_buka, buka: f.jam_buka, tutup: f.jam_tutup, lat, lng, ukuran_nota: f.ukuran_nota, ...tarif,
+      hari: f.hari_buka, buka: f.jam_buka, tutup: f.jam_tutup, jam_khusus: khusus, lat, lng, ukuran_nota: f.ukuran_nota, ...tarif,
     }), { sukses: 'Profil tersimpan' });
   }
 
@@ -66,13 +72,25 @@ export default function FormProfil({ awal }: { awal: Profil }) {
           <div className="days" role="group" aria-label="Hari operasional">
             {URUTAN_HARI.map((d) => {
               const on = f.hari_buka.includes(d);
-              return <button key={d} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => set({ hari_buka: on ? f.hari_buka.filter((x) => x !== d) : [...f.hari_buka, d] })}>{HARI[d]}</button>;
+              return <button key={d} type="button" className={on ? 'on' : ''} aria-pressed={on} onClick={() => set(on ? { hari_buka: f.hari_buka.filter((x) => x !== d), jam_khusus: tanpa(d) } : { hari_buka: [...f.hari_buka, d] })}>{HARI[d]}</button>;
             })}
           </div>
           <div className="g2">
             <Isian label="Jam buka" type="time" value={f.jam_buka} ubah={(v) => set({ jam_buka: v })} />
             <Isian label="Jam tutup" type="time" value={f.jam_tutup} ubah={(v) => set({ jam_tutup: v })} />
           </div>
+          {awal.jam_khusus && <div className="mf"><b>Jam berbeda di hari tertentu</b>
+            {URUTAN_HARI.filter((d) => khusus[d]).map((d) => (
+              <div key={d} className="g2">
+                <Isian label={`${HARI_PANJANG[d]} buka`} type="time" value={khusus[d][0]} ubah={(v) => set({ jam_khusus: { ...khusus, [d]: [v, khusus[d][1]] } })} />
+                <Isian label={`${HARI_PANJANG[d]} tutup`} type="time" value={khusus[d][1]} ubah={(v) => set({ jam_khusus: { ...khusus, [d]: [khusus[d][0], v] } })} />
+                <button type="button" className="lnk bad" onClick={() => set({ jam_khusus: tanpa(d) })}>Hapus jam {HARI_PANJANG[d]}</button>
+              </div>
+            ))}
+            {biasa.length > 0 && <Pilih label="Tambah hari" isi="" opsi={[['', 'Pilih hari…'], ...biasa.map((d): [string, string] => [String(d), HARI_PANJANG[d]])]}
+              ubah={(v) => v && set({ jam_khusus: { ...khusus, [v]: [f.jam_buka, f.jam_tutup] }, hari_buka: f.hari_buka.includes(+v) ? f.hari_buka : [...f.hari_buka, +v] })} />}
+            <p className="mut">Hari lain memakai jam buka di atas.</p>
+          </div>}
           <span className="lab">Ukuran struk default (nota)</span>
           <Ruas nama="Ukuran struk" isi={String(f.ukuran_nota)} ubah={(v) => set({ ukuran_nota: Number(v) })} opsi={[['58', '58 mm (Kecil)'], ['80', '80 mm (Standar)']]} />
           <Salah p={pesan} />
