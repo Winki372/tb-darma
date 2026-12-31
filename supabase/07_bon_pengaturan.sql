@@ -110,7 +110,8 @@ begin
     hari_buka = v_hari, jam_buka = (p ->> 'buka')::time, jam_tutup = (p ->> 'tutup')::time,
     lat = coalesce((p ->> 'lat')::float8, lat), lng = coalesce((p ->> 'lng')::float8, lng), ukuran_nota = (p ->> 'ukuran_nota')::smallint,
     ongkir_dasar = coalesce((p ->> 'ongkir_dasar')::bigint, ongkir_dasar), ongkir_jarak = coalesce((p ->> 'ongkir_jarak')::numeric, ongkir_jarak),
-    ongkir_per_km = coalesce((p ->> 'ongkir_per_km')::bigint, ongkir_per_km), ongkir_gratis = coalesce((p ->> 'ongkir_gratis')::bigint, ongkir_gratis);
+    ongkir_per_km = coalesce((p ->> 'ongkir_per_km')::bigint, ongkir_per_km), ongkir_gratis = coalesce((p ->> 'ongkir_gratis')::bigint, ongkir_gratis)
+  where id_profil = 1;
 end $$;
 
 -- Angka kecil di menu bawah dan beranda
