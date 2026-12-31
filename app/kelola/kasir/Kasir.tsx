@@ -181,9 +181,9 @@ export default function Kasir({ barang, pelanggan, tempoAwal }: { barang: Barang
                 <div className="li" key={b.p + b.s + i}>
                   <div className="top"><span className="n">{p.nama_produk}</span><button className="x" onClick={() => setBaris(baris.filter((_, j) => j !== i))} aria-label={`Hapus ${p.nama_produk}`}>×</button></div>
                   {p.satuan.length > 1 && <div className="units">{p.satuan.map((x) => <button key={x.id_satuan} className={x === s ? 'on' : ''} aria-pressed={x === s} onClick={() => gantiSatuan(i, x.id_satuan)}>{labelSatuan(x.nama_satuan, x.isi_satuan_dasar, p.satuan_dasar)}</button>)}</div>}
-                  <div className="bot">
+                  <div className="bot flex-wrap">
                     <Tambah kecil kurang={() => tambahKurang(i, -1)} tambah={() => tambahKurang(i, 1)}><input className="qin" inputMode="decimal" aria-label={`Rincian jumlah ${p.nama_produk}`} value={b.teks} onChange={(e) => ubahBaris(i, { teks: e.target.value })} /></Tambah>
-                    <span className="mut num">× {rp(s.harga_jual)}</span><b>{rp(s.harga_jual * jml(b))}</b>
+                    <span className="mut num whitespace-nowrap">× {rp(s.harga_jual)}</span><b className="ml-auto">{rp(s.harga_jual * jml(b))}</b>
                   </div>
                 </div>
               );
